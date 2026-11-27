@@ -1,0 +1,501 @@
+<!DOCTYPE html>
+<html lang="en">
+<head>
+<meta charset="UTF-8">
+<meta name="viewport" content="width=device-width, initial-scale=1.0, maximum-scale=1.0, user-scalable=no">
+<title>Ludo 1v3 Robots</title>
+<style>
+  * { box-sizing: border-box; margin: 0; padding: 0; user-select: none; -webkit-tap-highlight-color: transparent; }
+  body {
+    font-family: 'Segoe UI', system-ui, sans-serif;
+    background: radial-gradient(circle at top, #1e293b, #0f172a);
+    color: #fff;
+    min-height: 100vh;
+    display: flex;
+    flex-direction: column;
+    align-items: center;
+    justify-content: center;
+    padding: 10px;
+    overflow: hidden;
+  }
+  .header {
+    width: 100%;
+    max-width: 440px;
+    display: flex;
+    justify-content: space-between;
+    align-items: center;
+    margin-bottom: 8px;
+  }
+  .title { font-size: 1.2rem; font-weight: 800; letter-spacing: 0.5px; color: #facc15; }
+  .btn-reset {
+    background: #334155; color: #fff; border: 1px solid #475569;
+    padding: 6px 12px; border-radius: 8px; font-weight: 600; cursor: pointer;
+  }
+  .players-row {
+    width: 100%;
+    max-width: 440px;
+    display: grid;
+    grid-template-columns: 1fr 1fr;
+    gap: 6px;
+    margin: 6px 0;
+  }
+  .p-card {
+    background: rgba(30, 41, 59, 0.85);
+    border: 2px solid #334155;
+    border-radius: 10px;
+    padding: 6px 10px;
+    display: flex;
+    align-items: center;
+    justify-content: space-between;
+    font-size: 0.85rem;
+    transition: all 0.25s;
+  }
+  .p-card.active { transform: scale(1.03); box-shadow: 0 0 12px rgba(250, 204, 21, 0.5); border-color: #facc15; }
+  .dot { width: 12px; height: 12px; border-radius: 50%; display: inline-block; margin-right: 6px; }
+  #board {
+    width: min(94vw, 430px);
+    height: min(94vw, 430px);
+    background: #fff;
+    border: 4px solid #334155;
+    border-radius: 10px;
+    display: grid;
+    grid-template-columns: repeat(15, 1fr);
+    grid-template-rows: repeat(15, 1fr);
+    position: relative;
+    box-shadow: 0 15px 35px rgba(0,0,0,0.6);
+  }
+  .cell {
+    border: 0.5px solid #cbd5e1;
+    position: relative;
+    display: flex;
+    align-items: center;
+    justify-content: center;
+  }
+  .safe::after {
+    content: "★";
+    font-size: 0.75rem;
+    color: rgba(0,0,0,0.35);
+    position: absolute;
+  }
+  .yard {
+    position: absolute;
+    width: 40%;
+    height: 40%;
+    padding: 10%;
+    display: flex;
+    align-items: center;
+    justify-content: center;
+    border: 1px solid #94a3b8;
+  }
+  .yard-inner {
+    width: 100%; height: 100%;
+    background: #fff;
+    border-radius: 12px;
+    display: grid;
+    grid-template-columns: 1fr 1fr;
+    grid-template-rows: 1fr 1fr;
+    place-items: center;
+    box-shadow: inset 0 2px 6px rgba(0,0,0,0.2);
+  }
+  .yard-slot {
+    width: 65%; height: 65%;
+    border-radius: 50%;
+    opacity: 0.25;
+  }
+  .center-home {
+    position: absolute;
+    left: 40%; top: 40%;
+    width: 20%; height: 20%;
+    background: conic-gradient(from 45deg, #22c55e 0deg 90deg, #eab308 90deg 180deg, #3b82f6 180deg 270deg, #ef4444 270deg 360deg);
+    border: 1px solid #475569;
+  }
+  .token {
+    position: absolute;
+    width: 5.4%;
+    height: 5.4%;
+    border-radius: 50%;
+    border: 2px solid #fff;
+    box-shadow: 0 3px 6px rgba(0,0,0,0.5), inset 0 2px 3px rgba(255,255,255,0.6);
+    transform: translate(-50%, -50%);
+    transition: left 0.18s ease, top 0.18s ease, transform 0.15s;
+    z-index: 10;
+    cursor: pointer;
+  }
+  .token.movable {
+    animation: pulse 0.7s infinite alternate;
+    z-index: 25;
+    box-shadow: 0 0 12px #000, 0 0 8px #facc15;
+  }
+  @keyframes pulse {
+    from { transform: translate(-50%, -50%) scale(1); }
+    to { transform: translate(-50%, -50%) scale(1.28); }
+  }
+  .controls {
+    margin-top: 10px;
+    display: flex;
+    align-items: center;
+    gap: 16px;
+    background: rgba(30, 41, 59, 0.9);
+    padding: 8px 18px;
+    border-radius: 14px;
+    border: 1px solid #475569;
+  }
+  #dice {
+    width: 52px; height: 52px;
+    background: linear-gradient(145deg, #ffffff, #e2e8f0);
+    color: #0f172a;
+    border-radius: 12px;
+    font-size: 1.7rem;
+    font-weight: 900;
+    display: flex;
+    align-items: center;
+    justify-content: center;
+    cursor: pointer;
+    box-shadow: 0 4px 10px rgba(0,0,0,0.4);
+    transition: transform 0.2s;
+  }
+  #dice.rolling { animation: shake 0.35s infinite; }
+  @keyframes shake {
+    0% { transform: rotate(0deg) scale(1.1); }
+    25% { transform: rotate(15deg) scale(1.1); }
+    50% { transform: rotate(-15deg) scale(1.1); }
+    75% { transform: rotate(10deg) scale(1.1); }
+    100% { transform: rotate(0deg) scale(1); }
+  }
+  #status { font-size: 0.95rem; font-weight: 600; min-width: 170px; }
+</style>
+</head>
+<body>
+
+<div class="header">
+  <div class="title">🎲 LUDO: 1 HUMAN vs 3 ROBOTS</div>
+  <button class="btn-reset" onclick="initGame()">Restart</button>
+</div>
+
+<div class="players-row">
+  <div class="p-card" id="card-0"><span><i class="dot" style="background:#ef4444"></i>You (Red)</span><b id="score-0">0/4</b></div>
+  <div class="p-card" id="card-1"><span><i class="dot" style="background:#22c55e"></i>Bot 1 (Green)</span><b id="score-1">0/4</b></div>
+</div>
+
+<div id="board"></div>
+
+<div class="players-row">
+  <div class="p-card" id="card-3"><span><i class="dot" style="background:#3b82f6"></i>Bot 3 (Blue)</span><b id="score-3">0/4</b></div>
+  <div class="p-card" id="card-2"><span><i class="dot" style="background:#eab308"></i>Bot 2 (Yellow)</span><b id="score-2">0/4</b></div>
+</div>
+
+<div class="controls">
+  <div id="dice" onclick="handleDiceClick()">🎲</div>
+  <div id="status">Tap Dice to Roll!</div>
+</div>
+
+<script>
+const COLORS = ['#ef4444', '#22c55e', '#eab308', '#3b82f6'];
+const NAMES = ['You (Red)', 'Bot 1 (Green)', 'Bot 2 (Yellow)', 'Bot 3 (Blue)'];
+const IS_BOT = [false, true, true, true];
+
+// 52-step main clockwise track (row, col 0-indexed)
+const MAIN_PATH = [
+  [6,1],[6,2],[6,3],[6,4],[6,5],
+  [5,6],[4,6],[3,6],[2,6],[1,6],[0,6],
+  [0,7],[0,8],
+  [1,8],[2,8],[3,8],[4,8],[5,8],
+  [6,9],[6,10],[6,11],[6,12],[6,13],[6,14],
+  [7,14],[8,14],
+  [8,13],[8,12],[8,11],[8,10],[8,9],
+  [9,8],[10,8],[11,8],[12,8],[13,8],[14,8],
+  [14,7],[14,6],
+  [13,6],[12,6],[11,6],[10,6],[9,6],
+  [8,5],[8,4],[8,3],[8,2],[8,1],[8,0],
+  [7,0],[6,0]
+];
+
+const HOME_PATHS = [
+  [[7,1],[7,2],[7,3],[7,4],[7,5],[7,6]],       // Red
+  [[1,7],[2,7],[3,7],[4,7],[5,7],[6,7]],       // Green
+  [[7,13],[7,12],[7,11],[7,10],[7,9],[7,8]],   // Yellow
+  [[13,7],[12,7],[11,7],[10,7],[9,7],[8,7]]    // Blue
+];
+
+const START_OFFSETS = [0, 13, 26, 39];
+const SAFE_INDICES = [0, 8, 13, 21, 26, 34, 39, 47];
+
+const YARD_COORDS = [
+  [[1.8,1.8],[1.8,4.2],[4.2,1.8],[4.2,4.2]],       // Red (Top-Left)
+  [[1.8,10.8],[1.8,13.2],[4.2,10.8],[4.2,13.2]],   // Green (Top-Right)
+  [[10.8,10.8],[10.8,13.2],[13.2,10.8],[13.2,13.2]],// Yellow (Bottom-Right)
+  [[10.8,1.8],[10.8,4.2],[13.2,1.8],[13.2,4.2]]    // Blue (Bottom-Left)
+];
+
+let tokens = []; // 4 players x 4 tokens (-1 = yard, 0..56 = steps, 56 = finished)
+let turn = 0;
+let diceVal = 0;
+let waitingForMove = false;
+let rolling = false;
+let gameOver = false;
+
+const audioCtx = new (window.AudioContext || window.webkitAudioContext)();
+function beep(freq, dur = 0.08) {
+  if (audioCtx.state === 'suspended') audioCtx.resume();
+  const osc = audioCtx.createOscillator();
+  const gain = audioCtx.createGain();
+  osc.frequency.value = freq;
+  gain.gain.setValueAtTime(0.08, audioCtx.currentTime);
+  gain.gain.exponentialRampToValueAtTime(0.001, audioCtx.currentTime + dur);
+  osc.connect(gain); gain.connect(audioCtx.destination);
+  osc.start(); osc.stop(audioCtx.currentTime + dur);
+}
+
+function buildBoard() {
+  const board = document.getElementById('board');
+  board.innerHTML = '';
+  for (let r = 0; r < 15; r++) {
+    for (let c = 0; c < 15; c++) {
+      const cell = document.createElement('div');
+      cell.className = 'cell';
+      // Color start & home stretch squares
+      if (r === 7 && c >= 1 && c <= 5 || (r === 6 && c === 1)) cell.style.background = '#fca5a5';
+      if (c === 7 && r >= 1 && r <= 5 || (r === 1 && c === 8)) cell.style.background = '#86efac';
+      if (r === 7 && c >= 9 && c <= 13 || (r === 8 && c === 13)) cell.style.background = '#fde047';
+      if (c === 7 && r >= 9 && r <= 13 || (r === 13 && c === 6)) cell.style.background = '#93c5fd';
+
+      // Safe stars
+      const mainIdx = MAIN_PATH.findIndex(p => p[0] === r && p[1] === c);
+      if (SAFE_INDICES.includes(mainIdx)) cell.classList.add('safe');
+      board.appendChild(cell);
+    }
+  }
+
+  // Add 4 Yards
+  const yardPos = [{t:0,l:0,c:COLORS[0]},{t:0,l:60,c:COLORS[1]},{t:60,l:60,c:COLORS[2]},{t:60,l:0,c:COLORS[3]}];
+  yardPos.forEach(y => {
+    const yard = document.createElement('div');
+    yard.className = 'yard';
+    yard.style.top = y.t + '%';
+    yard.style.left = y.l + '%';
+    yard.style.background = y.c;
+    const inner = document.createElement('div');
+    inner.className = 'yard-inner';
+    for(let i=0;i<4;i++){
+      const s = document.createElement('div');
+      s.className = 'yard-slot';
+      s.style.background = y.c;
+      inner.appendChild(s);
+    }
+    yard.appendChild(inner);
+    board.appendChild(yard);
+  });
+
+  const center = document.createElement('div');
+  center.className = 'center-home';
+  board.appendChild(center);
+
+  // Create Token DOM elements
+  for (let p = 0; p < 4; p++) {
+    for (let t = 0; t < 4; t++) {
+      const el = document.createElement('div');
+      el.className = 'token';
+      el.id = `tok-${p}-${t}`;
+      el.style.background = COLORS[p];
+      el.onclick = () => onTokenClick(p, t);
+      board.appendChild(el);
+    }
+  }
+}
+
+function initGame() {
+  tokens = Array.from({ length: 4 }, () => [-1, -1, -1, -1]);
+  turn = 0;
+  diceVal = 0;
+  waitingForMove = false;
+  rolling = false;
+  gameOver = false;
+  buildBoard();
+  renderTokens();
+  updateUI("Tap Dice to Roll!");
+}
+
+function getCoords(p, step, idx) {
+  if (step === -1) return YARD_COORDS[p][idx];
+  if (step >= 51) {
+    const hIdx = Math.min(step - 51, 5);
+    return [HOME_PATHS[p][hIdx][0] + 0.5, HOME_PATHS[p][hIdx][1] + 0.5];
+  }
+  const globalIdx = (START_OFFSETS[p] + step) % 52;
+  return [MAIN_PATH[globalIdx][0] + 0.5, MAIN_PATH[globalIdx][1] + 0.5];
+}
+
+function renderTokens() {
+  const posMap = {};
+  for (let p = 0; p < 4; p++) {
+    let finished = 0;
+    for (let t = 0; t < 4; t++) {
+      const step = tokens[p][t];
+      if (step === 56) finished++;
+      const [r, c] = getCoords(p, step, t);
+      const key = `${r.toFixed(1)},${c.toFixed(1)}`;
+      posMap[key] = (posMap[key] || 0) + 1;
+      const offset = (posMap[key] - 1) * 0.7;
+
+      const el = document.getElementById(`tok-${p}-${t}`);
+      el.style.top = `calc(${(r / 15) * 100}% + ${offset}px)`;
+      el.style.left = `calc(${(c / 15) * 100}% + ${offset}px)`;
+      el.classList.remove('movable');
+    }
+    document.getElementById(`score-${p}`).textContent = `${finished}/4`;
+  }
+}
+
+function updateUI(msg) {
+  document.getElementById('status').textContent = msg;
+  for (let p = 0; p < 4; p++) {
+    document.getElementById(`card-${p}`).classList.toggle('active', p === turn);
+  }
+}
+
+function getValidMoves(p, roll) {
+  const moves = [];
+  for (let t = 0; t < 4; t++) {
+    const s = tokens[p][t];
+    if (s === -1 && roll === 6) moves.push(t);
+    else if (s >= 0 && s + roll <= 56) moves.push(t);
+  }
+  return moves;
+}
+
+function handleDiceClick() {
+  if (IS_BOT[turn] || rolling || waitingForMove || gameOver) return;
+  rollDice();
+}
+
+function rollDice() {
+  rolling = true;
+  const diceEl = document.getElementById('dice');
+  diceEl.classList.add('rolling');
+  beep(320, 0.06);
+
+  setTimeout(() => {
+    diceEl.classList.remove('rolling');
+    rolling = false;
+    diceVal = Math.floor(Math.random() * 6) + 1;
+    const faces = ['⚀','⚁','⚂','⚃','⚄','⚅'];
+    diceEl.textContent = faces[diceVal - 1];
+    beep(520, 0.09);
+
+    const valid = getValidMoves(turn, diceVal);
+    if (valid.length === 0) {
+      updateUI(`${NAMES[turn]} rolled ${diceVal} - No moves`);
+      setTimeout(nextTurn, 850);
+      return;
+    }
+
+    waitingForMove = true;
+    if (IS_BOT[turn]) {
+      updateUI(`${NAMES[turn]} rolled ${diceVal}...`);
+      setTimeout(() => botMove(valid), 600);
+    } else {
+      updateUI(`You rolled ${diceVal}! Select a token`);
+      valid.forEach(t => document.getElementById(`tok-${turn}-${t}`).classList.add('movable'));
+      if (valid.length === 1) setTimeout(() => onTokenClick(turn, valid[0]), 350);
+    }
+  }, 420);
+}
+
+function botMove(valid) {
+  // Smart Bot Priority: 1. Capture opponent, 2. Exit yard, 3. Reach home, 4. Advance furthest token
+  let best = valid[0];
+  let bestScore = -999;
+
+  valid.forEach(t => {
+    let score = 0;
+    const cur = tokens[turn][t];
+    const next = cur === -1 ? 0 : cur + diceVal;
+    if (cur === -1) score += 50;
+    if (next === 56) score += 80;
+    if (next >= 0 && next < 51) {
+      const gIdx = (START_OFFSETS[turn] + next) % 52;
+      if (SAFE_INDICES.includes(gIdx)) score += 30;
+      // Check if captures an opponent
+      for (let op = 0; op < 4; op++) {
+        if (op === turn) continue;
+        for (let ot = 0; ot < 4; ot++) {
+          const os = tokens[op][ot];
+          if (os >= 0 && os < 51 && (START_OFFSETS[op] + os) % 52 === gIdx && !SAFE_INDICES.includes(gIdx)) {
+            score += 120;
+          }
+        }
+      }
+    }
+    score += next;
+    if (score > bestScore) { bestScore = score; best = t; }
+  });
+
+  executeMove(turn, best);
+}
+
+function onTokenClick(p, t) {
+  if (p !== turn || !waitingForMove || IS_BOT[turn]) return;
+  const valid = getValidMoves(p, diceVal);
+  if (!valid.includes(t)) return;
+  executeMove(p, t);
+}
+
+function executeMove(p, t) {
+  waitingForMove = false;
+  let captured = false;
+
+  if (tokens[p][t] === -1) {
+    tokens[p][t] = 0;
+  } else {
+    tokens[p][t] += diceVal;
+  }
+  beep(660, 0.08);
+
+  const step = tokens[p][t];
+  if (step >= 0 && step < 51) {
+    const gIdx = (START_OFFSETS[p] + step) % 52;
+    if (!SAFE_INDICES.includes(gIdx)) {
+      for (let op = 0; op < 4; op++) {
+        if (op === p) continue;
+        for (let ot = 0; ot < 4; ot++) {
+          const os = tokens[op][ot];
+          if (os >= 0 && os < 51 && (START_OFFSETS[op] + os) % 52 === gIdx) {
+            tokens[op][ot] = -1;
+            captured = true;
+            beep(200, 0.2);
+          }
+        }
+      }
+    }
+  }
+
+  renderTokens();
+
+  if (tokens[p].every(s => s === 56)) {
+    gameOver = true;
+    updateUI(`🏆 ${NAMES[p]} WINS!`);
+    return;
+  }
+
+  if (diceVal === 6 || captured || step === 56) {
+    updateUI(`${NAMES[p]} gets a Bonus Roll!`);
+    if (IS_BOT[turn]) setTimeout(rollDice, 700);
+  } else {
+    nextTurn();
+  }
+}
+
+function nextTurn() {
+  turn = (turn + 1) % 4;
+  if (IS_BOT[turn]) {
+    updateUI(`${NAMES[turn]}'s turn...`);
+    setTimeout(rollDice, 650);
+  } else {
+    updateUI("Your Turn! Tap Dice");
+  }
+}
+
+initGame();
+</script>
+</body>
+</html>
